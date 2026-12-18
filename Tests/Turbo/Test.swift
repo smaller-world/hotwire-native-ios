@@ -112,6 +112,8 @@ class TestVisitDelegate {
 }
 
 extension TestVisitDelegate: VisitDelegate {
+    func visit(_ visit: Visit, routeRedirectTo location: URL) -> Bool { false }
+
     func visitDidProposeVisitToLocation(_ location: URL) {
         record()
     }

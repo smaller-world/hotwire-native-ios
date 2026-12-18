@@ -1,6 +1,10 @@
 import UIKit
 import WebKit
 
+protocol ColdBootRedirectDelegate: SessionDelegate {
+    func session(_ session: Session, shouldRouteColdBootRedirectTo context: Navigation.Context) -> Bool
+}
+
 public protocol SessionDelegate: AnyObject {
     func session(_ session: Session, didProposeVisit proposal: VisitProposal)
     func session(_ session: Session,  didProposeVisitToCrossOriginRedirect location: URL)

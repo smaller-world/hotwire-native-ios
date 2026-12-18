@@ -518,6 +518,62 @@ final class NavigationHierarchyControllerTests: XCTestCase {
 
     // MARK: Redirects
 
+    func test_coldBootRedirect_modalToMain_cancelsModalAndRoutesOnMain() throws {
+        navigator.route(oneURL)
+        navigator.route(VisitProposal(path: "/new", context: .modal))
+        let visit = try XCTUnwrap(modalSession.webView.navigationDelegate as? ColdBootVisit)
+
+        XCTAssertTrue(modalSession.visit(visit, routeRedirectTo: twoURL))
+
+        XCTAssertEqual(visit.state, .canceled)
+        XCTAssertNil(navigationController.presentedViewController)
+        assertVisited(url: twoURL, on: .main)
+    }
+
+    func test_coldBootRedirect_mainToModal_popsSourceAndPresentsModal() throws {
+        session.pathConfiguration = try redirectConfiguration()
+        navigator.route(oneURL)
+        navigator.route(twoURL)
+        let visit = try XCTUnwrap(session.webView.navigationDelegate as? ColdBootVisit)
+        let destination = baseURL.appendingPathComponent("edit")
+
+        XCTAssertTrue(session.visit(visit, routeRedirectTo: destination))
+
+        XCTAssertEqual(visit.state, .canceled)
+        XCTAssertEqual(navigationController.viewControllers.count, 1)
+        assertVisited(url: destination, on: .modal)
+    }
+
+    func test_coldBootRedirect_root_staysInline() throws {
+        session.pathConfiguration = try redirectConfiguration()
+        navigator.route(oneURL)
+        let visit = try XCTUnwrap(session.webView.navigationDelegate as? ColdBootVisit)
+
+        XCTAssertFalse(session.visit(visit, routeRedirectTo: baseURL.appendingPathComponent("edit")))
+        XCTAssertEqual(visit.state, .started)
+    }
+
+    func test_coldBootRedirect_sameContext_staysInline() throws {
+        modalSession.pathConfiguration = try redirectConfiguration()
+        navigator.route(oneURL)
+        navigator.route(twoURL)
+        let main = try XCTUnwrap(session.webView.navigationDelegate as? ColdBootVisit)
+        XCTAssertFalse(session.visit(main, routeRedirectTo: oneURL))
+        XCTAssertEqual(main.state, .started)
+
+        navigator.route(VisitProposal(path: "/new", context: .modal))
+        let modal = try XCTUnwrap(modalSession.webView.navigationDelegate as? ColdBootVisit)
+        XCTAssertFalse(modalSession.visit(modal, routeRedirectTo: baseURL.appendingPathComponent("edit")))
+        XCTAssertEqual(modal.state, .started)
+    }
+
+    private func redirectConfiguration() throws -> PathConfiguration {
+        let file = try XCTUnwrap(Bundle.module.url(forResource: "test-configuration", withExtension: "json", subdirectory: "Fixtures"))
+        let configuration = PathConfiguration()
+        configuration.sources = [.file(file)]
+        return configuration
+    }
+
     /// A followed redirect within the default context is re-proposed by Turbo with
     /// a `replace` action, so it replaces the pre-redirect controller in place and
     /// must not pop the screen beneath it.

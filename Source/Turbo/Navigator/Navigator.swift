@@ -170,6 +170,17 @@ public class Navigator {
     }
 }
 
+extension Navigator: ColdBootRedirectDelegate {
+    func session(_ session: Session, shouldRouteColdBootRedirectTo context: Navigation.Context) -> Bool {
+        if session === modalSession {
+            return context == .default
+        }
+
+        // A canceled root visit would leave a blank page underneath the modal.
+        return context == .modal && rootViewController.viewControllers.count > 1
+    }
+}
+
 // MARK: - SessionDelegate
 
 extension Navigator: SessionDelegate {

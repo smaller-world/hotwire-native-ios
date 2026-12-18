@@ -1,6 +1,7 @@
 import Foundation
 
 public struct VisitProposal {
+    var isColdBootRedirect = false
     public let url: URL
     public let options: VisitOptions
     public let properties: PathProperties

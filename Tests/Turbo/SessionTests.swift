@@ -37,6 +37,31 @@ class SessionTests: XCTestCase {
         XCTAssertEqual(session.webView.configuration.applicationNameForUserAgent, "Hotwire Native iOS Test/1.0")
     }
 
+    @MainActor
+    func test_coldBootVisit_redirectFromFirstModalDismissesAndRoutesToMain() async throws {
+        let delegate = RedirectDelegate()
+        let navigator = Navigator(session: Session(), modalSession: session, delegate: delegate,
+                                  configuration: .init(name: "Test", startLocation: url("/")))
+        navigator.hierarchyController = NavigationHierarchyController(
+            delegate: navigator,
+            navigationController: TestableNavigationController(),
+            modalNavigationController: TestableNavigationController()
+        )
+        let window = UIWindow(frame: UIScreen.main.bounds)
+        navigator.rootViewController.viewControllers = [UIViewController()]
+        window.rootViewController = navigator.rootViewController
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+
+        navigator.route(VisitProposal(url: url("/redirect"), options: VisitOptions(), properties: ["context": "modal"]))
+        let visit = try XCTUnwrap(session.webView.navigationDelegate as? ColdBootVisit)
+        await fulfillment(of: [delegate.redirected], timeout: 10)
+
+        XCTAssertEqual(visit.state, .canceled)
+        XCTAssertNil(navigator.rootViewController.presentedViewController)
+        XCTAssertEqual(navigator.session.activeVisitable?.initialVisitableURL, url("/"))
+    }
+
     func test_coldBootVisit_makesTheSessionTheVisitableDelegate() {
         let visitable = TestVisitable(url: url("/"))
         XCTAssertNil(visitable.visitableDelegate)
@@ -126,5 +151,17 @@ class SessionTests: XCTestCase {
         let baseURL = URL(string: "http://localhost:8080")!
         let relativePath = path.hasPrefix("/") ? String(path.dropFirst()) : path
         return baseURL.appendingPathComponent(relativePath)
+    }
+}
+
+private final class RedirectDelegate: NavigatorDelegate {
+    let redirected = XCTestExpectation(description: "Received redirect proposal")
+
+    func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
+        if proposal.isRedirect {
+            XCTAssertEqual(proposal.options.action, .replace)
+            redirected.fulfill()
+        }
+        return .accept
     }
 }

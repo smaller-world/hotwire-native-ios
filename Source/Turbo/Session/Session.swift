@@ -232,6 +232,20 @@ extension Session: VisitDelegate {
         delegate.session(self, didReceiveAuthenticationChallenge: challenge, completionHandler: completionHandler)
     }
 
+    func visit(_ visit: Visit, routeRedirectTo location: URL) -> Bool {
+        guard visit === currentVisit, let delegate = delegate as? ColdBootRedirectDelegate else { return false }
+
+        let properties = pathConfiguration?.properties(for: location) ?? [:]
+        guard delegate.session(self, shouldRouteColdBootRedirectTo: properties.context) else { return false }
+
+        // Match Turbo's replace action, but let the other session fetch the response.
+        var proposal = VisitProposal(url: location, options: VisitOptions(action: .replace), properties: properties)
+        proposal.isColdBootRedirect = true
+        visit.cancel()
+        delegate.session(self, didProposeVisit: proposal)
+        return true
+    }
+
     func visitDidProposeVisitToLocation(_ location: URL) {
         let properties = pathConfiguration?.properties(for: location) ?? [:]
         let proposal = VisitProposal(url: location, options: VisitOptions(), properties: properties)

@@ -30,7 +30,7 @@ public extension VisitProposal {
     }
 
     var isRedirect: Bool {
-        options.response?.redirected == true
+        isColdBootRedirect || options.response?.redirected == true
     }
 
     internal var isHistoricalLocation: Bool {

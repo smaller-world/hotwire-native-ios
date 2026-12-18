@@ -23,6 +23,9 @@ extension DefaultHTTPServer {
                 respondWithFile(resourceName: "turbolinks-5.2.0", resourceType: "js")
             case "/turbolinks-5.3.0-dev.js":
                 respondWithFile(resourceName: "turbolinks-5.3.0-dev", resourceType: "js")
+            case "/redirect":
+                startResponse("302 Found", [("Location", "/")])
+                sendBody(Data())
             case "/":
                 respondWithFile(resourceName: "turbo", resourceType: "html")
             case "/turbolinks":

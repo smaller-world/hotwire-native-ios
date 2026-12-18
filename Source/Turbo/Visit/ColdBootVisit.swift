@@ -94,6 +94,10 @@ extension ColdBootVisit: WKNavigationDelegate {
 
         if isRedirect {
             log("Same-origin redirect detected: \(location) -> \(url).")
+            if delegate?.visit(self, routeRedirectTo: url) == true {
+                decisionHandler(.cancel)
+                return
+            }
         }
 
         decisionHandler(.allow)
